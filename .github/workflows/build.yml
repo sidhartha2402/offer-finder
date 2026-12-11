@@ -39,7 +39,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build apk --release --dart-define=OFFERS_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/app/assets/offers.json
+          flutter build apk --release --no-shrink --dart-define=OFFERS_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/app/assets/offers.json
 
       - uses: actions/upload-artifact@v4
         with:

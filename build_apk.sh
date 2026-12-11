@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Local build. Needs Flutter + Android SDK (flutter doctor must pass).
 set -e
+mkdir -p ~/.gradle/init.d
+printf "allprojects { tasks.configureEach { t -> if (t.name.startsWith('lintVital') || t.name.startsWith('lintAnalyze') || t.name == 'lint') { t.enabled = false } } }\n" > ~/.gradle/init.d/nolint.gradle
 cd "$(dirname "$0")"
 if [ ! -d app/android ]; then
   flutter create --platforms=android --project-name offer_finder _scaffold

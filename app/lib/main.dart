@@ -10,6 +10,40 @@ void main() => runApp(const App());
 
 const offersUrl = String.fromEnvironment('OFFERS_URL');
 
+const bankMap = [
+  ['HDFC', 'HDFC'], ['ICICI', 'ICICI'], ['STATE BANK', 'SBI'], ['SBI', 'SBI'], ['AXIS', 'Axis'],
+  ['KOTAK', 'Kotak'], ['INDUSIND', 'IndusInd'], ['YES BANK', 'Yes Bank'], ['IDFC', 'IDFC'],
+  ['BANK OF BARODA', 'Bank of Baroda'], ['PUNJAB NATIONAL', 'PNB'], ['RBL', 'RBL'], ['AU SMALL', 'AU'],
+  ['FEDERAL', 'Federal'], ['CANARA', 'Canara'], ['AMERICAN EXPRESS', 'American Express'],
+];
+
+String? normBank(String? n) {
+  if (n == null || n.trim().isEmpty) return null;
+  final u = n.toUpperCase();
+  for (final e in bankMap) {
+    if (u.contains(e[0])) return e[1];
+  }
+  return n.trim();
+}
+
+Future<Map<String, dynamic>?> lookupOnline(String bin6) async {
+  try {
+    final c = HttpClient()..connectionTimeout = const Duration(seconds: 6);
+    final req = await c.getUrl(Uri.parse('https://lookup.binlist.net/$bin6'));
+    req.headers.set('Accept-Version', '3');
+    final r = await req.close().timeout(const Duration(seconds: 8));
+    if (r.statusCode != 200) {
+      c.close();
+      return null;
+    }
+    final j = jsonDecode(await r.transform(utf8.decoder).join());
+    c.close();
+    return Map<String, dynamic>.from(j);
+  } catch (_) {
+    return null;
+  }
+}
+
 bool luhn(String d) {
   var sum = 0;
   var alt = false;
@@ -117,6 +151,7 @@ class _HomeState extends State<Home> {
   Map<String, dynamic> platforms = {}, bins = {};
   String updated = '';
   bool liveData = false;
+  final asked = <String>{};
   final cardCtl = TextEditingController();
   final upiCtl = TextEditingController();
   final amtCtl = TextEditingController(text: '500');
@@ -190,6 +225,22 @@ class _HomeState extends State<Home> {
         detected = false;
       }
     });
+    if (!detected && d.length >= 6) {
+      final key = d.substring(0, 6);
+      if (asked.add(key)) {
+        lookupOnline(key).then((j) {
+          if (j == null || !mounted || !cardCtl.text.startsWith(key)) return;
+          final b = normBank(j['bank'] is Map ? j['bank']['name'] : null);
+          final t = j['type'];
+          if (b == null && t == null) return;
+          setState(() {
+            if (b != null) bank = b;
+            if (t == 'credit' || t == 'debit') cardType = t;
+            detected = b != null;
+          });
+        });
+      }
+    }
   }
 
   void onUpi(String v) {

@@ -127,11 +127,30 @@ def publish():
     print(f"published {added} offers")
 
 
+BANK_MAP = [("HDFC", "HDFC"), ("ICICI", "ICICI"), ("STATE BANK", "SBI"), ("SBI", "SBI"), ("AXIS", "Axis"),
+            ("KOTAK", "Kotak"), ("INDUSIND", "IndusInd"), ("YES BANK", "Yes Bank"), ("IDFC", "IDFC"),
+            ("BANK OF BARODA", "Bank of Baroda"), ("PUNJAB NATIONAL", "PNB"), ("RBL", "RBL"), ("AU SMALL", "AU"),
+            ("FEDERAL", "Federal"), ("CANARA", "Canara"), ("AMERICAN EXPRESS", "American Express")]
+NETS = {"VISA": "Visa", "MASTERCARD": "Mastercard", "RUPAY": "RuPay", "AMERICAN EXPRESS": "Amex", "MAESTRO": "Mastercard"}
+
+
+def norm_bank(name):
+    u = (name or "").upper()
+    for k, v in BANK_MAP:
+        if k in u: return v
+    return (name or "").split(",")[0].title().strip()
+
+
 def bins(csv_path):
+    """Accepts bin,bank,type,network CSV, or the iannuttall/binlist-data CSV (keeps India only)."""
     out = {}
-    for r in csv.DictReader(open(csv_path, encoding="utf-8")):
-        out[r["bin"].strip()] = {"bank": r["bank"].strip(), "type": r["type"].strip().lower(), "network": r.get("network", "").strip() or None}
-    BINS.write_text(json.dumps(out)); print(len(out), "BINs ->", BINS)
+    for r in csv.DictReader(open(csv_path, encoding="utf-8", errors="ignore")):
+        if "alpha_2" in r:
+            if r["alpha_2"] != "IN" or not r["issuer"].strip() or r["type"].lower() not in ("credit", "debit"): continue
+            out[r["bin"].strip()] = {"bank": norm_bank(r["issuer"]), "type": r["type"].lower(), "network": NETS.get(r["brand"].upper())}
+        else:
+            out[r["bin"].strip()] = {"bank": r["bank"].strip(), "type": r["type"].strip().lower(), "network": r.get("network", "").strip() or None}
+    BINS.write_text(json.dumps(out, separators=(",", ":"))); print(len(out), "BINs ->", BINS)
 
 
 if __name__ == "__main__":

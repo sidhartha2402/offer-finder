@@ -1,0 +1,15 @@
+name: offer_finder
+description: Movie ticket offer finder for cards and UPI
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+dependencies:
+  flutter:
+    sdk: flutter
+  url_launcher: ^6.2.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/offers.json
+    - assets/bins.json

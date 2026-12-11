@@ -1,0 +1,7 @@
+# Offers you copy by hand from the BookMyShow / District apps (app-only or checkout-only offers).
+# Lines starting with # set defaults for the offers below them. Separate offers with a blank line.
+# platform: district
+# valid: 2027-01-31
+#
+# Example (remove the leading # on the next line and edit it):
+# Get 15% off up to Rs 150 with HDFC credit cards. Minimum transaction Rs 500. Valid Fri-Sun only.

@@ -24,13 +24,21 @@ jobs:
           cp -r _scaffold/android app/android && rm -rf _scaffold
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' app/android/app/src/main/AndroidManifest.xml
 
-      - name: Disable Android lint
+      - name: Gradle fixes (skip lint, ignore missing ML Kit classes in R8)
         run: |
           mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/nolint.gradle <<'GRADLE'
-          allprojects {
-            tasks.configureEach { t ->
+          printf '%s\n' '-dontwarn com.google.mlkit.**' '-dontwarn com.google.android.gms.**' > ~/.gradle/mlkit-rules.pro
+          cat > ~/.gradle/init.d/fix.gradle <<'GRADLE'
+          allprojects { p ->
+            p.tasks.configureEach { t ->
               if (t.name.startsWith('lintVital') || t.name.startsWith('lintAnalyze') || t.name == 'lint') { t.enabled = false }
+            }
+            p.afterEvaluate {
+              if (p.plugins.hasPlugin('com.android.application')) {
+                p.android.buildTypes.release {
+                  proguardFiles(new File(System.getProperty('user.home'), '.gradle/mlkit-rules.pro'))
+                }
+              }
             }
           }
           GRADLE
@@ -39,7 +47,7 @@ jobs:
         working-directory: app
         run: |
           flutter pub get
-          flutter build apk --release --no-shrink --dart-define=OFFERS_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/app/assets/offers.json
+          flutter build apk --release --dart-define=OFFERS_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/app/assets/offers.json
 
       - uses: actions/upload-artifact@v4
         with:

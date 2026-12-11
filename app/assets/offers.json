@@ -14,89 +14,89 @@
     {
       "platform": "bookmyshow",
       "title": "[SAMPLE] 10% off with HDFC credit cards",
-      "bank": "HDFC",
       "card_type": "credit",
       "discount_type": "percent",
       "value": 10,
-      "max_discount": 150,
       "min_amount": 500,
       "valid_till": "2027-12-31",
-      "terms": "SAMPLE DATA. Replace with the real offer terms. Valid on select days, once per user per month.",
-      "last_verified": "2026-12-09"
+      "terms": "SAMPLE DATA. Replace with the real offer terms.",
+      "last_verified": "2026-12-09",
+      "bank": "HDFC",
+      "max_discount": 150
     },
     {
       "platform": "district",
       "title": "[SAMPLE] Flat Rs 120 off with HDFC credit cards",
-      "bank": "HDFC",
       "card_type": "credit",
       "discount_type": "flat",
       "value": 120,
       "min_amount": 600,
       "valid_till": "2027-12-31",
       "terms": "SAMPLE DATA. Replace with the real offer terms.",
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-09",
+      "bank": "HDFC"
     },
     {
       "platform": "bookmyshow",
       "title": "[SAMPLE] Flat Rs 100 off with ICICI debit cards",
-      "bank": "ICICI",
       "card_type": "debit",
       "discount_type": "flat",
       "value": 100,
       "min_amount": 400,
       "valid_till": "2027-12-31",
       "terms": "SAMPLE DATA. Replace with the real offer terms.",
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-09",
+      "bank": "ICICI"
     },
     {
       "platform": "district",
       "title": "[SAMPLE] 15% off with SBI cards",
-      "bank": "SBI",
       "card_type": "any",
       "discount_type": "percent",
       "value": 15,
-      "max_discount": 200,
       "min_amount": 500,
       "valid_till": "2027-12-31",
       "terms": "SAMPLE DATA. Replace with the real offer terms.",
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-09",
+      "bank": "SBI",
+      "max_discount": 200
     },
     {
       "platform": "bookmyshow",
       "title": "[SAMPLE] Rs 50 off paying via PhonePe UPI",
-      "upi_app": "PhonePe",
       "card_type": "any",
       "discount_type": "flat",
       "value": 50,
       "min_amount": 300,
       "valid_till": "2027-12-31",
       "terms": "SAMPLE DATA. Replace with the real offer terms.",
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-09",
+      "upi_app": "PhonePe"
     },
     {
       "platform": "district",
       "title": "[SAMPLE] 10% off paying via Google Pay UPI",
-      "upi_app": "Google Pay",
       "card_type": "any",
       "discount_type": "percent",
       "value": 10,
-      "max_discount": 100,
       "min_amount": 300,
       "valid_till": "2027-12-31",
       "terms": "SAMPLE DATA. Replace with the real offer terms.",
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-09",
+      "upi_app": "Google Pay",
+      "max_discount": 100
     },
     {
       "platform": "district",
       "title": "[SAMPLE] Rs 75 off with RuPay cards",
-      "network": "RuPay",
       "card_type": "any",
       "discount_type": "flat",
       "value": 75,
       "min_amount": 300,
       "valid_till": "2027-12-31",
       "terms": "SAMPLE DATA. Replace with the real offer terms.",
-      "last_verified": "2026-12-09"
+      "last_verified": "2026-12-09",
+      "network": "RuPay"
     }
   ]
 }

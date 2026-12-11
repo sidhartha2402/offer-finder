@@ -19,3 +19,10 @@ The bundled offers are SAMPLES (titles start with [SAMPLE]). Replace them with r
 3. `python scraper/scrape.py scrape` -> review scraper/draft_offers.json, fix fields, add `valid_till`, set `"approved": true`.
 4. `python scraper/scrape.py publish`, then rebuild the APK.
 Scraper respects robots.txt and waits between pages. It never logs in or touches checkout.
+
+## Live offers + camera scan (v2)
+- Camera icon in the card box: on-device OCR, keeps only the first 8 digits, deletes the photo.
+- `.github/workflows/scrape.yml` scrapes twice a day and commits app/assets/offers.json. The APK downloads that file
+  from your GitHub repo on launch (repo must be PUBLIC), so offers update without rebuilding. Refresh button in the app bar.
+- Scraped offers expire after 3 days if not seen again. Run locally: `python scraper/scrape.py auto`.
+- District: set its public offers URL in scraper/sources.json and enabled=true.

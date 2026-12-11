@@ -1,7 +1,17 @@
 {
   "sources": [
-    {"platform": "bookmyshow", "enabled": false, "url": "PASTE_PUBLIC_OFFERS_PAGE_URL", "card_selector": "PASTE_CSS_SELECTOR_OF_ONE_OFFER_CARD"},
-    {"platform": "district",   "enabled": false, "url": "PASTE_PUBLIC_OFFERS_PAGE_URL", "card_selector": "PASTE_CSS_SELECTOR_OF_ONE_OFFER_CARD"}
+    {
+      "platform": "bookmyshow",
+      "enabled": true,
+      "url": "https://in.bookmyshow.com/offers",
+      "card_selector": ""
+    },
+    {
+      "platform": "district",
+      "enabled": false,
+      "url": "PASTE_PUBLIC_OFFERS_PAGE_URL",
+      "card_selector": "PASTE_CSS_SELECTOR_OF_ONE_OFFER_CARD"
+    }
   ],
   "delay_seconds": 5
 }

@@ -1,9 +1,40 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 void main() => runApp(const App());
+
+const offersUrl = String.fromEnvironment('OFFERS_URL');
+
+bool luhn(String d) {
+  var sum = 0;
+  var alt = false;
+  for (var i = d.length - 1; i >= 0; i--) {
+    var n = int.parse(d[i]);
+    if (alt) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    alt = !alt;
+  }
+  return sum % 10 == 0;
+}
+
+// Finds a valid card number in OCR text and returns ONLY its first 8 digits.
+String? cardPrefixFrom(String text) {
+  for (final m in RegExp(r'(?:\d[ \-]?){13,19}').allMatches(text)) {
+    final d = m.group(0)!.replaceAll(RegExp(r'\D'), '');
+    for (final len in const [16, 15, 19, 14, 13]) {
+      if (d.length >= len && luhn(d.substring(0, len))) return d.substring(0, 8);
+    }
+  }
+  return null;
+}
 
 const upiHandles = {
   'ybl': 'PhonePe', 'ibl': 'PhonePe', 'axl': 'PhonePe',
@@ -85,6 +116,7 @@ class _HomeState extends State<Home> {
   List<Offer> offers = [];
   Map<String, dynamic> platforms = {}, bins = {};
   String updated = '';
+  bool liveData = false;
   final cardCtl = TextEditingController();
   final upiCtl = TextEditingController();
   final amtCtl = TextEditingController(text: '500');
@@ -98,14 +130,49 @@ class _HomeState extends State<Home> {
   }
 
   Future<void> load() async {
-    final o = jsonDecode(await rootBundle.loadString('assets/offers.json'));
+    Map<String, dynamic>? remote;
+    if (offersUrl.isNotEmpty) {
+      try {
+        final c = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+        final r = await (await c.getUrl(Uri.parse(offersUrl))).close().timeout(const Duration(seconds: 12));
+        if (r.statusCode == 200) remote = jsonDecode(await r.transform(utf8.decoder).join());
+        c.close();
+      } catch (_) {}
+    }
+    final Map<String, dynamic> o = remote ?? jsonDecode(await rootBundle.loadString('assets/offers.json'));
     final b = jsonDecode(await rootBundle.loadString('assets/bins.json'));
     setState(() {
+      liveData = remote != null;
       offers = (o['offers'] as List).map((e) => Offer(e as Map<String, dynamic>)).toList();
       platforms = Map<String, dynamic>.from(o['platforms']);
       updated = o['updated'] ?? '';
       bins = Map<String, dynamic>.from(b);
     });
+  }
+
+  Future<void> scanCard() async {
+    final shot = await ImagePicker().pickImage(source: ImageSource.camera);
+    if (shot == null) return;
+    final rec = TextRecognizer();
+    String? prefix;
+    try {
+      final res = await rec.processImage(InputImage.fromFilePath(shot.path));
+      prefix = cardPrefixFrom(res.text);
+    } catch (_) {
+    } finally {
+      rec.close();
+      try {
+        File(shot.path).deleteSync();
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (prefix == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not read the card number. Retake in good light or type the first 6 digits.')));
+      return;
+    }
+    cardCtl.text = prefix;
+    onCard(prefix);
   }
 
   void onCard(String d) {
@@ -149,29 +216,32 @@ class _HomeState extends State<Home> {
   Widget build(BuildContext context) {
     final amt = double.tryParse(amtCtl.text) ?? 0;
     final hasInput = bank != null || cardType != null || network != null || upiApp != null;
-    final list = offers.where(matches).toList()..sort((a, b) => b.saving(amt).compareTo(a.saving(amt)));
+    final list = offers.where((o) => hasInput ? matches(o) : !o.expired).toList()..sort((a, b) => b.saving(amt).compareTo(a.saving(amt)));
     final banks = {...offers.map((o) => o.bank).whereType<String>(), if (bank != null) bank!}.toList()..sort();
     final best = list.isNotEmpty && list.first.saving(amt) > 0 ? list.first : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Movie Offer Finder')),
+      appBar: AppBar(title: const Text('Movie Offer Finder'), actions: [
+        IconButton(icon: const Icon(Icons.refresh), tooltip: 'Refresh offers', onPressed: load),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(
           controller: cardCtl,
           keyboardType: TextInputType.number,
           maxLength: 8,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'First 6 to 8 digits of your card',
-            helperText: 'Never enter the full card number',
-            border: OutlineInputBorder(),
+            helperText: 'Scan or type. Only 8 digits are kept; the photo is deleted.',
+            border: const OutlineInputBorder(),
+            suffixIcon: IconButton(icon: const Icon(Icons.photo_camera), tooltip: 'Scan card', onPressed: scanCard),
           ),
           onChanged: onCard,
         ),
-        if (cardCtl.text.length >= 6 && !detected)
+        if (cardCtl.text.length >= 6 && !detected && bank == null)
           const Padding(
             padding: EdgeInsets.only(bottom: 8),
-            child: Text('Bank not found in BIN data. Pick it below.', style: TextStyle(color: Colors.orange)),
+            child: Text('Network detected, but the bank is unknown. Select your bank and card type below.', style: TextStyle(color: Colors.orange)),
           ),
         Wrap(spacing: 8, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (network != null) Chip(label: Text(network!)),
@@ -231,12 +301,14 @@ class _HomeState extends State<Home> {
             ),
           ),
         if (!hasInput)
-          const Padding(padding: EdgeInsets.all(24), child: Text('Enter a card prefix or UPI ID to see offers.')),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Text('Showing all offers. Enter your card or UPI ID to filter.')),
         if (hasInput && list.isEmpty)
-          const Padding(padding: EdgeInsets.all(24), child: Text('No matching offers found.')),
+          const Padding(
+              padding: EdgeInsets.all(24),
+              child: Text('No offers for this card yet. Select your bank and card type (credit/debit) above, or pick your UPI app.')),
         for (final o in list) offerCard(o, amt),
         const SizedBox(height: 16),
-        Text('Offers data updated: $updated. Not affiliated with BookMyShow or District.',
+        Text('${liveData ? 'Live offers' : 'Offline copy'}, updated $updated. Not affiliated with BookMyShow or District.',
             style: Theme.of(context).textTheme.bodySmall),
       ]),
     );

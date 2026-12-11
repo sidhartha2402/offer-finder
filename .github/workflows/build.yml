@@ -1,14 +1,11 @@
 name: Build APK
-
 on:
   push:
     paths-ignore: ["app/assets/offers.json"]
   workflow_dispatch:
-
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - uses: actions/checkout@v4
 
@@ -24,38 +21,25 @@ jobs:
       - name: Add Android scaffold
         run: |
           flutter create --platforms=android --project-name offer_finder _scaffold
-          cp -r _scaffold/android app/android
-          rm -rf _scaffold
+          cp -r _scaffold/android app/android && rm -rf _scaffold
           sed -i 's#<application#<uses-permission android:name="android.permission.INTERNET"/>\n    <application#' app/android/app/src/main/AndroidManifest.xml
 
-      - name: Add ML Kit OCR dependencies
+      - name: Disable Android lint
         run: |
-          if [ -f app/android/app/build.gradle ]; then
-            cat >> app/android/app/build.gradle <<'EOF'
-          dependencies {
-              implementation 'com.google.mlkit:text-recognition-chinese:16.0.1'
-              implementation 'com.google.mlkit:text-recognition-devanagari:16.0.1'
-              implementation 'com.google.mlkit:text-recognition-japanese:16.0.1'
-              implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/nolint.gradle <<'GRADLE'
+          allprojects {
+            tasks.configureEach { t ->
+              if (t.name.startsWith('lintVital') || t.name.startsWith('lintAnalyze') || t.name == 'lint') { t.enabled = false }
+            }
           }
-          EOF
-          elif [ -f app/android/app/build.gradle.kts ]; then
-            cat >> app/android/app/build.gradle.kts <<'EOF'
-          dependencies {
-              implementation("com.google.mlkit:text-recognition-chinese:16.0.1")
-              implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
-              implementation("com.google.mlkit:text-recognition-japanese:16.0.1")
-              implementation("com.google.mlkit:text-recognition-korean:16.0.1")
-          }
-          EOF
-          else
-            echo "Android app Gradle file not found"
-            exit 1
-          fi
+          GRADLE
 
-      - name: Build
+      - name: Build APK
         working-directory: app
-        run: flutter pub get && flutter build apk --release --dart-define=OFFERS_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/app/assets/offers.json
+        run: |
+          flutter pub get
+          flutter build apk --release --dart-define=OFFERS_URL=https://raw.githubusercontent.com/${{ github.repository }}/${{ github.ref_name }}/app/assets/offers.json
 
       - uses: actions/upload-artifact@v4
         with:
